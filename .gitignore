@@ -1,0 +1,6 @@
+.env
+data/
+out/
+site/
+dashboard.html
+__pycache__/

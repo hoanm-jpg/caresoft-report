@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Báo cáo tổng đài CTV – CareSoft</title>
+<style>
+:root{--bg:#f6f7f9;--panel:#fff;--fg:#17202a;--muted:#5d6b7a;--line:#dfe4ea;--accent:#2563a8;--soft:#c9d6e6;--bad:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#12161b;--panel:#1b2129;--fg:#e8edf2;--muted:#9aa7b5;--line:#2c3540;--accent:#6aa7e8;--soft:#3a4a5e;--bad:#f2867f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:24px 16px 48px;display:flex;flex-direction:column;gap:28px}
+header{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end}
+h1{font-size:26px;margin:0;font-weight:600;text-wrap:balance}
+h2{font-size:17px;margin:0 0 2px;font-weight:600}
+.lead{margin:6px 0 0;color:var(--muted);max-width:72ch}
+.lead b{color:var(--fg)}
+.note{font-size:13px;color:var(--muted);margin:0 0 10px;max-width:85ch}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px}
+.ctrl label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+select{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--fg)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+.card .l{font-size:12px;color:var(--muted)}
+.card .v{font-size:28px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:2px}
+.card .s{font-size:12px;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px}
+.scroll{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px 14px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th{text-align:left;font-size:12px;font-weight:600;color:var(--muted);padding:8px 12px 8px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:7px 12px 7px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.num{text-align:right}
+.barc{width:30%;min-width:80px;padding-right:0}
+.bar{height:8px;border-radius:4px;background:var(--accent);min-width:1px}
+.bad{color:var(--bad)}
+.muted{color:var(--muted)}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto}
+.cols{display:flex;align-items:flex-end;gap:4px;height:200px;min-width:min-content}
+.col{flex:1 0 14px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;position:relative}
+.col .all{width:100%;background:var(--soft);border-radius:3px 3px 0 0;display:flex;align-items:flex-end}
+.col .done{width:100%;background:var(--accent);border-radius:3px 3px 0 0}
+.col .n{font-size:10px;color:var(--muted);margin-bottom:2px}
+.xl{display:flex;gap:4px;min-width:min-content;margin-top:4px}
+.xl span{flex:1 0 14px;text-align:center;font-size:10px;color:var(--muted);overflow:hidden}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--muted);margin-bottom:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+details{font-size:13px;color:var(--muted)}
+details li{margin:4px 0;max-width:90ch}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Báo cáo tổng đài CTV – CareSoft</h1>
+      <p class="lead" id="lead"></p>
+    </div>
+    <div class="ctrl">
+      <label>Khoảng thời gian
+        <select id="range">
+          <option value="today">Ngày mới nhất</option>
+          <option value="yesterday">Ngày trước đó</option>
+          <option value="7" selected>7 ngày gần nhất</option>
+          <option value="14">14 ngày gần nhất</option>
+          <option value="30">30 ngày gần nhất</option>
+          <option value="month">Tháng này</option>
+          <option value="all">Toàn bộ dữ liệu</option>
+        </select>
+      </label>
+      <label>Phạm vi tài khoản
+        <select id="scope">
+          <option value="ctv" selected>Chỉ TK CTV trực</option>
+          <option value="all">Tất cả tài khoản</option>
+        </select>
+      </label>
+    </div>
+  </header>
+
+  <section class="kpis" id="kpis"></section>
+
+  <section>
+    <h2>Ticket đổ về từng tài khoản theo ca</h2>
+    <p class="note">Chỉ tính các tài khoản CTV trực. "Tỉ lệ đổ về" là phần của dòng đó trên tổng ticket vào các tài khoản CTV trong khoảng đã chọn. Ticket xếp ca theo giờ tạo.</p>
+    <div class="scroll"><table id="t-acc"></table></div>
+  </section>
+
+  <section>
+    <h2>Người tiếp nhận xử lí theo ca</h2>
+    <p class="note">Mỗi ticket được gán cho CTV đang trực tài khoản đó tại thời điểm tạo ticket. "Đã xử lí" là ticket ở trạng thái đã xử lí hoặc đã đóng. "Có ghi tên" là số ticket mà trường "Người tiếp nhận/xử lí" trên CareSoft ghi đúng tên CTV đó.</p>
+    <div class="scroll"><table id="t-ctv"></table></div>
+  </section>
+
+  <section>
+    <h2>Bảng xếp hạng người tiếp nhận xử lí</h2>
+    <p class="note">Xếp theo số ticket nhận trong khoảng đã chọn. Chat và cuộc gọi cũng gán theo tài khoản + giờ trực.</p>
+    <div class="scroll"><table id="t-rank"></table></div>
+  </section>
+
+  <section>
+    <h2>Điểm mục 2.2: xử lí ticket đổ về TK tiếp nhận</h2>
+    <p class="note">Tính theo tháng cho từng CTV. Mẫu số là ticket (gồm cả ticket sinh từ cuộc gọi và chat) đổ về tài khoản CTV đang trực trong ca của mình. Một ticket được coi là đã xử lí khi trường "Người tiếp nhận/xử lí" trên CareSoft có ghi tên. Rank: dưới 90% = 0, 90–dưới 95% = 1, 95–dưới 98% = 2, 98–dưới 100% = 3, 100% = 4. Rank 5 (xử lí thêm ticket được giao) cần chấm tay. Điểm = rank × hệ số 2. <span id="score-span"></span></p>
+    <div class="ctrl" style="margin-bottom:10px"><label>Tháng chấm điểm <select id="month"></select></label></div>
+    <div class="scroll"><table id="t-score"></table></div>
+  </section>
+
+  <section>
+    <h2>Ticket theo ngày</h2>
+    <div class="chart">
+      <div class="legend"><span><i style="background:var(--soft)"></i>Tổng ticket</span><span><i style="background:var(--accent)"></i>Đã xử lí hoặc đã đóng</span></div>
+      <div class="cols" id="c-daily"></div>
+      <div class="xl" id="c-daily-x"></div>
+    </div>
+  </section>
+
+  <div class="grid2">
+    <section><h2>Ticket theo trạng thái</h2><div class="scroll"><table id="t-status"></table></div></section>
+    <section><h2>Ticket theo kênh</h2><div class="scroll"><table id="t-source"></table></div></section>
+  </div>
+
+  <div class="grid2">
+    <section>
+      <h2>Chat theo ca</h2>
+      <p class="note">Live chat từ API chat của CareSoft. "Chưa phản hồi" là chat CareSoft ghi nhận là nhỡ (không có agent nhận).</p>
+      <div class="scroll"><table id="t-chat"></table></div>
+    </section>
+    <section>
+      <h2>Cuộc gọi vào theo ca</h2>
+      <p class="note">Chỉ tính cuộc gọi vào. "Nhỡ" là cuộc gọi không gặp được agent.</p>
+      <div class="scroll"><table id="t-call"></table></div>
+    </section>
+  </div>
+
+  <details>
+    <summary>Cách tính và các lưu ý</summary>
+    <ul>
+      <li>CTV được xác định bằng lịch trực trên Google Sheet: ngày + ca + tài khoản. Ticket, chat hay cuộc gọi vào tài khoản nào, lúc nào, thì tính cho CTV trực tài khoản đó lúc ấy.</li>
+      <li>Ghi chú giờ trong lịch như "làm từ 9:00" hay "làm đến 10:00" được tính vào giờ trực. Khi hai ca trùng giờ trên cùng một tài khoản, tính cho người vào ca sau.</li>
+      <li>"Không có người trực" là sự kiện đổ về tài khoản CTV vào lúc lịch không xếp ai trực tài khoản đó. "TK ngoài lịch CTV" là các tài khoản không nằm trong lịch trực. "Chưa gán tài khoản" là chat hoặc cuộc gọi nhỡ mà CareSoft không ghi tài khoản nào.</li>
+      <li>Tài khoản lấy theo người đang được giao ticket lúc kéo dữ liệu. Ticket bị chuyển sang tài khoản khác sau khi tạo sẽ tính cho tài khoản mới, nhưng ca vẫn theo giờ tạo.</li>
+      <li>"Ngày mới nhất" là ngày gần nhất có trong dữ liệu, thường là ngày chạy cập nhật.</li>
+    </ul>
+  </details>
+  <p class="note" id="stamp"></p>
+</main>
+
+<script>
+const DATA = /*DATA*/{"tickets":[],"chats":[],"calls":[],"info":{}}/*END*/;
+const ORDER = ['S1','S2','S3','TR1','C1','C2','C3','C4','T1','T2','Không có người trực','Chưa gán tài khoản','TK ngoài lịch CTV'];
+const STATUS_VI = {new:'Mới', open:'Đang mở', pending:'Đang chờ', solved:'Đã xử lí', closed:'Đã đóng'};
+const $ = (id) => document.getElementById(id);
+const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
+const ord = (s) => { const i = ORDER.indexOf(s); return i < 0 ? 50 : i; };
+const fmt = (n) => Number(n).toLocaleString('vi-VN');
+const dmy = (d) => d.split('-').reverse().join('/');
+const sum = (a, f) => a.reduce((s, r) => s + (r[f] || 0), 0);
+const shiftOf = (r) => r.group === 'TK CTV' ? r.shift : r.group;
+const DATES = Array.from(new Set(DATA.tickets.map((r) => r.date))).sort();
+
+function win() {
+  const range = $('range').value, all = $('scope').value === 'all';
+  const last = DATES[DATES.length - 1] || '', back = (n) => DATES[Math.max(0, DATES.length - n)] || '';
+  let from = DATES[0] || '', to = last;
+  if (range === 'today') from = last;
+  else if (range === 'yesterday') { from = back(2); to = from; }
+  else if (range === 'month') from = DATES.find((d) => d.slice(0, 7) === last.slice(0, 7)) || last;
+  else if (range !== 'all') from = back(Number(range));
+  const inDates = (r) => r.date >= from && r.date <= to;
+  return {from, to, inDates, keep: (r) => inDates(r) && (all || r.group === 'TK CTV')};
+}
+function groupBy(rows, keyFn, init, add) {
+  const m = new Map();
+  rows.forEach((r) => { const k = keyFn(r); if (!m.has(k)) m.set(k, init(r)); add(m.get(k), r); });
+  return Array.from(m.values());
+}
+function el(tag, text, cls) { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
+
+// cols: [tiêu đề, hàm lấy giá trị, kiểu] — kiểu: 'num' | 'pct' | 'bad' (phần trăm, tô đỏ khi >= 50) | 'bar' | undefined (chữ)
+function table(id, cols, rows) {
+  const t = $(id), max = Math.max(1, ...rows.map((r) => r.n || 0));
+  const head = el('tr');
+  cols.forEach(([h, , kind]) => head.append(el('th', h, kind === 'bar' ? 'barc' : kind ? 'num' : '')));
+  const thead = el('thead'); thead.append(head);
+  const body = el('tbody');
+  rows.forEach((r) => {
+    const tr = el('tr');
+    cols.forEach(([, get, kind]) => {
+      if (kind === 'bar') { const td = el('td', null, 'barc'), b = el('div', null, 'bar'); b.style.width = (100 * r.n / max) + '%'; td.append(b); tr.append(td); return; }
+      const v = get(r);
+      if (kind === 'num') tr.append(el('td', fmt(v), 'num'));
+      else if (kind === 'pct' || kind === 'bad') tr.append(el('td', v + '%', 'num' + (kind === 'bad' && v >= 50 ? ' bad' : '')));
+      else tr.append(el('td', v));
+    });
+    body.append(tr);
+  });
+  if (!rows.length) { const tr = el('tr'), td = el('td', 'Không có dữ liệu trong khoảng đã chọn.', 'muted'); td.colSpan = cols.length; tr.append(td); body.append(tr); }
+  t.replaceChildren(thead, body);
+}
+
+function render() {
+  const w = win();
+  const T = DATA.tickets.filter(w.keep), C = DATA.chats.filter(w.keep), G = DATA.calls.filter(w.keep);
+  const mapped = T.filter((r) => r.ctv);
+  const k = {tickets: sum(T, 'n'), mapped: sum(mapped, 'n'), done: sum(mapped, 'done'),
+    noduty: sum(T.filter((r) => r.shift === 'Không có người trực'), 'n'),
+    chats: sum(C, 'n'), chatMiss: sum(C, 'missed'), calls: sum(G, 'n'), callMiss: sum(G, 'missed')};
+
+  const lead = $('lead'); lead.replaceChildren();
+  const say = (parts) => parts.forEach((p) => lead.append(typeof p === 'string' ? p : el('b', p[0])));
+  say(['Từ ', [dmy(w.from)], ' đến ', [dmy(w.to)], ': ', [fmt(k.tickets)], ' ticket, trong đó ', [fmt(k.mapped)],
+    ' ticket đổ về đúng lúc có CTV trực và ', [pct(k.done, k.mapped) + '%'], ' số đó đã xử lí. Chat nhỡ ',
+    [pct(k.chatMiss, k.chats) + '%'], ', gọi vào nhỡ ', [pct(k.callMiss, k.calls) + '%'], '.']);
+
+  const cards = [
+    ['Tổng ticket', fmt(k.tickets), 'theo phạm vi đang chọn'],
+    ['Ticket có CTV trực', fmt(k.mapped), 'khớp TK + ca trong lịch'],
+    ['Tỉ lệ xử lí của CTV', pct(k.done, k.mapped) + '%', fmt(k.done) + ' ticket đã xử lí hoặc đã đóng'],
+    ['Ticket không có người trực', fmt(k.noduty), 'đổ về TK CTV ngoài giờ trực'],
+    ['Chat đổ về', fmt(k.chats), fmt(k.chatMiss) + ' chưa được phản hồi (' + pct(k.chatMiss, k.chats) + '%)'],
+    ['Cuộc gọi vào', fmt(k.calls), fmt(k.callMiss) + ' nhỡ (' + pct(k.callMiss, k.calls) + '%)']];
+  $('kpis').replaceChildren(...cards.map(([l, v, s]) => { const c = el('div', null, 'card'); c.append(el('div', l, 'l'), el('div', v, 'v'), el('div', s, 's')); return c; }));
+
+  const ctvT = DATA.tickets.filter((r) => w.inDates(r) && r.group === 'TK CTV'), totalCtv = sum(ctvT, 'n');
+  table('t-acc', [['Ca', (r) => r.shift], ['Tài khoản', (r) => r.account], ['Ticket', (r) => r.n, 'num'], ['Tỉ lệ đổ về', (r) => pct(r.n, totalCtv), 'pct'],
+    ['Đã xử lí', (r) => r.done, 'num'], ['% xử lí', (r) => pct(r.done, r.n), 'pct'], ['', null, 'bar']],
+    groupBy(ctvT, (r) => r.shift + '|' + r.account, (r) => ({shift: r.shift, account: r.account, n: 0, done: 0}), (o, r) => { o.n += r.n; o.done += r.done; })
+      .sort((a, b) => ord(a.shift) - ord(b.shift) || a.account.localeCompare(b.account)));
+
+  table('t-ctv', [['CTV', (r) => r.ctv], ['Ca', (r) => r.shift], ['Ticket nhận', (r) => r.n, 'num'], ['Đã xử lí', (r) => r.done, 'num'],
+    ['% xử lí', (r) => pct(r.done, r.n), 'pct'], ['Có ghi tên', (r) => r.named, 'num'], ['', null, 'bar']],
+    groupBy(DATA.tickets.filter((r) => w.inDates(r) && r.ctv), (r) => r.ctv + '|' + r.shift, (r) => ({ctv: r.ctv, shift: r.shift, n: 0, done: 0, named: 0}),
+      (o, r) => { o.n += r.n; o.done += r.done; o.named += r.named; }).sort((a, b) => a.ctv.localeCompare(b.ctv) || ord(a.shift) - ord(b.shift)));
+
+  const m = new Map(), get = (n) => { if (!m.has(n)) m.set(n, {ctv: n, n: 0, done: 0, chats: 0, chatMiss: 0, calls: 0, callMiss: 0}); return m.get(n); };
+  DATA.tickets.forEach((r) => { if (w.inDates(r) && r.ctv) { const o = get(r.ctv); o.n += r.n; o.done += r.done; } });
+  DATA.chats.forEach((r) => { if (w.inDates(r) && r.ctv) { const o = get(r.ctv); o.chats += r.n; o.chatMiss += r.missed; } });
+  DATA.calls.forEach((r) => { if (w.inDates(r) && r.ctv) { const o = get(r.ctv); o.calls += r.n; o.callMiss += r.missed; } });
+  const rank = Array.from(m.values()).sort((a, b) => b.n - a.n || a.ctv.localeCompare(b.ctv)).map((o, i) => Object.assign(o, {rank: i + 1}));
+  table('t-rank', [['#', (r) => r.rank, 'num'], ['CTV', (r) => r.ctv], ['Ticket nhận', (r) => r.n, 'num'], ['Đã xử lí', (r) => r.done, 'num'], ['% xử lí', (r) => pct(r.done, r.n), 'pct'],
+    ['Chat', (r) => r.chats, 'num'], ['Chat nhỡ', (r) => r.chatMiss, 'num'], ['Gọi vào', (r) => r.calls, 'num'], ['Gọi nhỡ', (r) => r.callMiss, 'num']], rank);
+
+  const daily = groupBy(T, (r) => r.date, (r) => ({date: r.date, n: 0, done: 0}), (o, r) => { o.n += r.n; o.done += r.done; }).sort((a, b) => a.date.localeCompare(b.date));
+  const dmax = Math.max(1, ...daily.map((r) => r.n));
+  $('c-daily').replaceChildren(...daily.map((r) => {
+    const c = el('div', null, 'col'); c.title = `${dmy(r.date)}: ${fmt(r.n)} ticket, ${fmt(r.done)} đã xử lí (${pct(r.done, r.n)}%)`;
+    const all = el('div', null, 'all'), done = el('div', null, 'done');
+    all.style.height = (100 * r.n / dmax) + '%'; done.style.height = (r.n ? 100 * r.done / r.n : 0) + '%';
+    all.append(done); c.append(el('div', daily.length <= 16 ? fmt(r.n) : '', 'n'), all); return c;
+  }));
+  $('c-daily-x').replaceChildren(...daily.map((r) => el('span', r.date.slice(8) + (daily.length <= 16 ? '/' + r.date.slice(5, 7) : ''))));
+
+  const share = (id, head, field, label) => table(id, [[head, (r) => r.k], ['Ticket', (r) => r.n, 'num'], ['Tỉ lệ', (r) => pct(r.n, k.tickets), 'pct'], ['', null, 'bar']],
+    groupBy(T, (r) => r[field], (r) => ({k: label(r[field]), n: 0}), (o, r) => { o.n += r.n; }).sort((a, b) => b.n - a.n));
+  share('t-status', 'Trạng thái', 'status', (s) => STATUS_VI[s] || s || '(trống)');
+  share('t-source', 'Kênh', 'source', (s) => s || '(trống)');
+
+  const byShift = (id, rows, h1, h2, h3) => table(id, [['Ca', (r) => r.shift], [h1, (r) => r.n, 'num'], [h2, (r) => r.missed, 'num'], [h3, (r) => pct(r.missed, r.n), 'bad']],
+    groupBy(rows, shiftOf, (r) => ({shift: shiftOf(r), n: 0, missed: 0}), (o, r) => { o.n += r.n; o.missed += r.missed; }).sort((a, b) => ord(a.shift) - ord(b.shift)));
+  byShift('t-chat', C, 'Chat đổ về', 'Chưa phản hồi', '% chưa phản hồi');
+  byShift('t-call', G, 'Gọi vào', 'Nhỡ', '% nhỡ');
+}
+
+const MONTHS = Array.from(new Set(DATES.map((d) => d.slice(0, 7)))).sort().reverse();
+MONTHS.forEach((m) => { const o = el('option', 'Tháng ' + m.slice(5) + '/' + m.slice(0, 4)); o.value = m; $('month').append(o); });
+const rank22 = (n, filled) => { const p = n ? 100 * filled / n : 0; return !n ? null : p >= 100 ? 4 : p >= 98 ? 3 : p >= 95 ? 2 : p >= 90 ? 1 : 0; };
+function renderScore() {
+  const mo = $('month').value, rows = DATA.tickets.filter((r) => r.ctv && r.date.slice(0, 7) === mo);
+  const days = DATES.filter((d) => d.slice(0, 7) === mo);
+  $('score-span').textContent = days.length ? 'Dữ liệu tháng này: ' + dmy(days[0]) + ' → ' + dmy(days[days.length - 1]) + '.' : '';
+  const out = groupBy(rows, (r) => r.ctv, (r) => ({ctv: r.ctv, n: 0, filled: 0, named: 0}), (o, r) => { o.n += r.n; o.filled += r.filled || 0; o.named += r.named; })
+    .map((o) => Object.assign(o, {rank: rank22(o.n, o.filled)})).sort((a, b) => b.filled / b.n - a.filled / a.n || b.n - a.n);
+  table('t-score', [['CTV', (r) => r.ctv], ['Ticket đổ về trong ca', (r) => r.n, 'num'], ['Có ghi tên', (r) => r.filled, 'num'],
+    ['Tỉ lệ xử lí', (r) => (Math.floor(1000 * r.filled / r.n) / 10).toLocaleString('vi-VN'), 'pct'], ['Ghi đúng tên mình', (r) => r.named, 'num'],
+    ['Rank', (r) => r.rank, 'num'], ['Điểm (rank × 2)', (r) => r.rank * 2, 'num'], ['', null, 'bar']], out);
+}
+$('month').addEventListener('change', renderScore);
+renderScore();
+
+$('stamp').textContent = DATA.info.updated ? 'Dữ liệu cập nhật lúc ' + new Date(DATA.info.updated).toLocaleString('vi-VN') + ' · nguồn: API CareSoft + lịch trực Google Sheet.' : '';
+$('range').addEventListener('change', render);
+$('scope').addEventListener('change', render);
+render();
+</script>
+</body>
+</html>
