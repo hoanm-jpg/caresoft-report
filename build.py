@@ -11,6 +11,7 @@ import json
 import os
 import re
 import sys
+import time
 from datetime import datetime, date, timedelta
 
 import cs_api
@@ -70,6 +71,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--days", type=int, default=62, help="số ngày trong báo cáo")
     ap.add_argument("--refresh", type=int, default=7, help="số ngày gần nhất kéo lại từ API")
+    ap.add_argument("--budget", type=float, default=0, help="số phút tối đa dành cho việc kéo API (0 = không giới hạn)")
     a = ap.parse_args()
     os.makedirs(RAW, exist_ok=True)
     os.makedirs(OUT, exist_ok=True)
@@ -78,19 +80,33 @@ def main():
     days = [today - timedelta(days=i) for i in range(a.days - 1, -1, -1)]
     agents = {str(x["agent_id"]): x["username"] for x in cs_api.get("agents")["agents"]}
 
-    raw = {}
-    for d in days:
+    # Kéo ngày mới nhất trước; hết quỹ thời gian thì dừng, lần chạy sau kéo tiếp các ngày cũ hơn.
+    t0 = time.time()
+    for d in reversed(days):
         p = os.path.join(RAW, f"{d}.json")
         if (today - d).days < a.refresh or not os.path.exists(p):
             if a.refresh == 0 and not os.path.exists(p):
                 raise SystemExit(f"thiếu cache ngày {d}")
+            if a.budget and time.time() - t0 > a.budget * 60:
+                print("hết quỹ thời gian, các ngày còn lại để lần chạy sau", flush=True)
+                break
             data = fetch_day(d, agents)
             json.dump(data, open(p, "w"), ensure_ascii=False)
             if not os.environ.get("CI"):  # log trên GitHub là công khai: không in số liệu
                 print(f"{d}: {len(data['tickets'])} ticket, {len(data['chats'])} chat, {len(data['calls'])} gọi vào", flush=True)
             else:
                 print(f"{d}: xong", flush=True)
-        raw[d] = json.load(open(p))
+    # Báo cáo dùng dãy ngày liên tục tính từ hôm nay trở về trước mà đã có dữ liệu.
+    have = []
+    for d in reversed(days):
+        if not os.path.exists(os.path.join(RAW, f"{d}.json")):
+            break
+        have.append(d)
+    if not have:
+        raise SystemExit("chưa kéo được ngày nào")
+    days = have[::-1]
+    print(f"báo cáo gồm {len(days)} ngày", flush=True)
+    raw = {d: json.load(open(os.path.join(RAW, f"{d}.json"))) for d in days}
 
     slots = schedule.load()
     idx = schedule.build_index(slots)
