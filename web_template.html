@@ -118,6 +118,16 @@ details li{margin:4px 0;max-width:90ch}
     <section><h2>Ticket theo kênh</h2><div class="scroll"><table id="t-source"></table></div></section>
   </div>
 
+  <section>
+    <h2>Chat: tiếp nhận và phản hồi theo người trực</h2>
+    <p class="note">Chat đổ về tài khoản chat mà CTV đang trực trong ca của mình, theo lịch trực. "Đã phản hồi" là chat có agent nhận; "Chưa phản hồi" là chat CareSoft ghi nhận là nhỡ. Tuần tính từ thứ Hai đến Chủ nhật. <span id="chatp-span"></span></p>
+    <div class="ctrl" style="margin-bottom:10px">
+      <label>Xem theo <select id="chatp-unit"><option value="day">Ngày</option><option value="week">Tuần</option><option value="month">Tháng</option></select></label>
+      <label>Kỳ <select id="chatp-period"></select></label>
+    </div>
+    <div class="scroll"><table id="t-chatp"></table></div>
+  </section>
+
   <div class="grid2">
     <section>
       <h2>Chat theo ca</h2>
@@ -275,6 +285,35 @@ function renderScore() {
 }
 $('month').addEventListener('change', renderScore);
 renderScore();
+
+// Chat theo người trực, xem theo ngày / tuần / tháng
+const monday = (d) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() - (t.getUTCDay() + 6) % 7); return t.toISOString().slice(0, 10); };
+const periodOf = (d, unit) => unit === 'day' ? d : unit === 'week' ? monday(d) : d.slice(0, 7);
+function chatPeriods() {
+  const unit = $('chatp-unit').value, keys = Array.from(new Set(DATES.map((d) => periodOf(d, unit)))).sort().reverse();
+  $('chatp-period').replaceChildren(...keys.map((k) => {
+    const ds = DATES.filter((d) => periodOf(d, unit) === k);
+    const label = unit === 'day' ? dmy(k) : unit === 'week' ? dmy(ds[0]).slice(0, 5) + ' → ' + dmy(ds[ds.length - 1]) : 'Tháng ' + k.slice(5) + '/' + k.slice(0, 4);
+    const o = el('option', label); o.value = k; return o;
+  }));
+  renderChatP();
+}
+function renderChatP() {
+  const unit = $('chatp-unit').value, key = $('chatp-period').value;
+  const ds = DATES.filter((d) => periodOf(d, unit) === key);
+  $('chatp-span').textContent = ds.length ? 'Dữ liệu kỳ này: ' + dmy(ds[0]) + (ds.length > 1 ? ' → ' + dmy(ds[ds.length - 1]) : '') + ' (' + ds.length + ' ngày).' : '';
+  const rows = DATA.chats.filter((r) => r.group === 'TK CTV' && periodOf(r.date, unit) === key);
+  const who = (r) => r.ctv || 'Không có người trực';
+  const out = groupBy(rows, who, (r) => ({ctv: who(r), none: !r.ctv, n: 0, missed: 0}), (o, r) => { o.n += r.n; o.missed += r.missed; })
+    .sort((a, b) => a.none - b.none || b.n - a.n);
+  const tot = {ctv: 'Tổng', n: sum(out, 'n'), missed: sum(out, 'missed')};
+  table('t-chatp', [['Người trực', (r) => r.ctv], ['Chat tiếp nhận', (r) => r.n, 'num'], ['Đã phản hồi', (r) => r.n - r.missed, 'num'],
+    ['Chưa phản hồi', (r) => r.missed, 'num'], ['Tỉ lệ phản hồi', (r) => pct(r.n - r.missed, r.n), 'pct'], ['% chưa phản hồi', (r) => pct(r.missed, r.n), 'bad'], ['', null, 'bar']],
+    out.length ? out.concat([tot]) : out);
+}
+$('chatp-unit').addEventListener('change', chatPeriods);
+$('chatp-period').addEventListener('change', renderChatP);
+chatPeriods();
 
 $('stamp').textContent = DATA.info.updated ? 'Dữ liệu cập nhật lúc ' + new Date(DATA.info.updated).toLocaleString('vi-VN') + ' · nguồn: API CareSoft + lịch trực Google Sheet.' : '';
 $('range').addEventListener('change', render);
